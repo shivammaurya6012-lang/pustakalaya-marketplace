@@ -1,0 +1,1667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pustakalaya — New &amp; Used Online Book Marketplace</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#FAF6F0',
+            creamDark: '#F2EAE0',
+            navy: '#14213D',
+            navyLight: '#1E325C',
+            accent: '#E85D26',
+            accentHover: '#D14B17',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            serif: ['Georgia', 'Cambria', 'Times New Roman', 'serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { background-color: #FAF6F0; color: #14213D; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .book-spine-shadow { box-shadow: 0 10px 25px -5px rgba(20, 33, 61, 0.10), 0 4px 10px -6px rgba(20, 33, 61, 0.06); }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-cream text-navy antialiased">
+
+  <!-- Top Test Mode / Environment Notice -->
+  <div id="env-banner" class="bg-navy text-cream text-xs py-2 px-4 text-center flex flex-wrap items-center justify-center gap-2">
+    <span class="inline-flex items-center gap-1.5 font-medium">
+      <span class="w-2 h-2 rounded-full bg-accent inline-block"></span>
+      <span id="env-banner-text">Interactive Marketplace Preview (Razorpay Test Mode &amp; Cash on Delivery) — Connect Python/SQLite backend for live DB persistence.</span>
+    </span>
+  </div>
+
+  <!-- Navigation -->
+  <header class="sticky top-0 z-40 bg-cream/95 backdrop-blur border-b border-navy/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-3">
+        <button onclick="navigate('home')" class="flex items-center gap-2.5 text-left group shrink-0">
+          <div class="w-9 h-9 rounded-lg bg-navy text-cream flex items-center justify-center font-serif font-bold text-lg group-hover:bg-accent transition-colors">P</div>
+          <div>
+            <span class="font-serif font-bold text-xl tracking-tight text-navy block leading-none">Pustakalaya</span>
+            <span class="text-[10px] uppercase tracking-widest text-navy/60 font-semibold">New &amp; Pre-Loved Books</span>
+          </div>
+        </button>
+
+        <!-- Desktop Search -->
+        <form onsubmit="handleNavSearch(event)" class="hidden md:flex flex-1 max-w-md mx-4">
+          <div class="relative w-full">
+            <input id="nav-search-input" type="text" placeholder="Search title, author, or ISBN..." class="w-full pl-10 pr-4 py-2 rounded-full bg-white border border-navy/15 text-sm focus:outline-none focus:border-accent" />
+            <i data-lucide="search" class="w-4 h-4 text-navy/45 absolute left-3.5 top-2.5"></i>
+          </div>
+        </form>
+
+        <!-- Nav Links -->
+        <nav class="hidden lg:flex items-center gap-1 text-sm font-medium">
+          <button onclick="navigate('catalog')" class="px-3 py-2 rounded-lg hover:bg-creamDark transition-colors">Browse</button>
+          <button onclick="openSellOrSellerDashboard()" class="px-3 py-2 rounded-lg hover:bg-creamDark transition-colors text-accent font-semibold">Sell Books</button>
+          <button onclick="navigate('orders')" class="px-3 py-2 rounded-lg hover:bg-creamDark transition-colors">Orders</button>
+          <button id="nav-admin-btn" onclick="navigate('admin')" class="hidden px-3 py-2 rounded-lg hover:bg-creamDark transition-colors">Admin</button>
+        </nav>
+
+        <!-- Right Actions -->
+        <div class="flex items-center gap-2">
+          <button onclick="navigate('wishlist')" title="Wishlist" class="relative p-2 rounded-lg hover:bg-creamDark transition-colors">
+            <i data-lucide="heart" class="w-5 h-5"></i>
+            <span id="wishlist-badge" class="hidden absolute -top-0.5 -right-0.5 bg-accent text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">0</span>
+          </button>
+          <button onclick="navigate('cart')" title="Shopping Cart" class="relative p-2 rounded-lg hover:bg-creamDark transition-colors">
+            <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+            <span id="cart-badge" class="hidden absolute -top-0.5 -right-0.5 bg-accent text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">0</span>
+          </button>
+          <button id="auth-nav-btn" onclick="handleAuthNavClick()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-navy text-cream text-sm font-medium hover:bg-navyLight transition-colors">
+            <i data-lucide="user" class="w-4 h-4"></i>
+            <span id="auth-nav-label">Sign In</span>
+          </button>
+          <button onclick="toggleMobileMenu()" class="lg:hidden p-2 rounded-lg hover:bg-creamDark">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Menu -->
+      <div id="mobile-menu" class="hidden lg:hidden pb-4 pt-2 border-t border-navy/10 space-y-2">
+        <form onsubmit="handleNavSearch(event)" class="flex gap-2">
+          <input id="mobile-search-input" type="text" placeholder="Search title, author, ISBN..." class="flex-1 px-3 py-2 rounded-lg bg-white border border-navy/15 text-sm" />
+          <button type="submit" class="px-4 py-2 rounded-lg bg-accent text-white text-sm font-medium">Search</button>
+        </form>
+        <div class="flex flex-wrap gap-2 pt-1 text-sm font-medium">
+          <button onclick="navigate('catalog'); toggleMobileMenu(false)" class="px-3 py-1.5 rounded-lg bg-white border border-navy/10">Browse</button>
+          <button onclick="openSellOrSellerDashboard(); toggleMobileMenu(false)" class="px-3 py-1.5 rounded-lg bg-accent/10 text-accent">Sell Books</button>
+          <button onclick="navigate('orders'); toggleMobileMenu(false)" class="px-3 py-1.5 rounded-lg bg-white border border-navy/10">Orders</button>
+          <button onclick="navigate('profile'); toggleMobileMenu(false)" class="px-3 py-1.5 rounded-lg bg-white border border-navy/10">Profile</button>
+          <button id="mobile-admin-btn" onclick="navigate('admin'); toggleMobileMenu(false)" class="hidden px-3 py-1.5 rounded-lg bg-navy text-cream">Admin</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Root -->
+  <main id="app-root" class="flex-1"></main>
+
+  <!-- Footer -->
+  <footer class="bg-navy text-cream/85 mt-16 border-t border-navy/20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 md:grid-cols-4 gap-8">
+      <div>
+        <div class="flex items-center gap-2 mb-3">
+          <div class="w-8 h-8 rounded bg-accent text-white flex items-center justify-center font-serif font-bold">P</div>
+          <span class="font-serif font-bold text-lg text-white">Pustakalaya</span>
+        </div>
+        <p class="text-sm text-cream/70 leading-relaxed">India's curated marketplace for brand-new editions and quality-checked second-hand books.</p>
+      </div>
+      <div>
+        <h4 class="font-semibold text-white mb-3 text-sm uppercase tracking-wider">Explore</h4>
+        <ul class="space-y-2 text-sm">
+          <li><button onclick="navigate('catalog', {listing_type: 'new'})" class="hover:text-accent transition-colors">New Books</button></li>
+          <li><button onclick="navigate('catalog', {listing_type: 'used'})" class="hover:text-accent transition-colors">Pre-Loved Used Books</button></li>
+          <li><button onclick="navigate('catalog', {sort: 'bestsellers'})" class="hover:text-accent transition-colors">Bestsellers</button></li>
+        </ul>
+      </div>
+      <div>
+        <h4 class="font-semibold text-white mb-3 text-sm uppercase tracking-wider">Sell &amp; Track</h4>
+        <ul class="space-y-2 text-sm">
+          <li><button onclick="openSellOrSellerDashboard()" class="hover:text-accent transition-colors">Seller Dashboard</button></li>
+          <li><button onclick="navigate('orders')" class="hover:text-accent transition-colors">Track Your Order</button></li>
+          <li><button onclick="navigate('wishlist')" class="hover:text-accent transition-colors">Saved Wishlist</button></li>
+        </ul>
+      </div>
+      <div>
+        <h4 class="font-semibold text-white mb-3 text-sm uppercase tracking-wider">Payments &amp; Trust</h4>
+        <p class="text-sm text-cream/70">Supports Razorpay (UPI, Cards, NetBanking — Test Mode when keys unset) &amp; Cash on Delivery across India.</p>
+      </div>
+    </div>
+    <div class="border-t border-white/10 py-4 text-center text-xs text-cream/55">
+      &copy; 2026 Pustakalaya Book Marketplace. Built with warm cream, deep navy &amp; orange accents.
+    </div>
+  </footer>
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- Modal Container -->
+  <div id="modal-root" class="hidden fixed inset-0 z-50 bg-navy/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"></div>
+
+  <script>
+    // =========================================================================
+    // 1. STATE & SEED DATA (Realistic Indian & International Book Catalog)
+    // =========================================================================
+    const HAS_LOCAL_API = (window.location.protocol === 'http:' || window.location.protocol === 'https:') &&
+      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+    const CONDITIONS = ['New', 'Like New', 'Very Good', 'Good', 'Acceptable'];
+    const CONDITION_DESC = {
+      'New': 'Brand new, unread copy directly from publisher or bookstore.',
+      'Like New': 'Read once or gift copy; crisp spine, zero markings.',
+      'Very Good': 'Lightly read; clean pages with minimal shelf wear.',
+      'Good': 'Noticeable wear or light pencil notes; binding intact.',
+      'Acceptable': 'Well-loved reading copy with creases or tanning; 100% readable.'
+    };
+
+    const HERO_IMAGE = "user_uploaded_files/ttl=63d/tool_generated/watermarked_img_14564599630263993147.jpg";
+
+    const DEFAULT_CATEGORIES = [
+      { id: 1, name: 'Fiction & Literature', slug: 'fiction-literature', description: 'Contemporary novels, classics & Indian fiction', icon: 'book-open' },
+      { id: 2, name: 'Technology & Coding', slug: 'technology-coding', description: 'Software engineering, AI & system design', icon: 'cpu' },
+      { id: 3, name: 'Business & Finance', slug: 'business-finance', description: 'Startups, investing & leadership', icon: 'briefcase' },
+      { id: 4, name: 'Academic & Exam Prep', slug: 'academic-exam-prep', description: 'UPSC, GATE, JEE & university texts', icon: 'graduation-cap' },
+      { id: 5, name: 'Self-Help & Mindfulness', slug: 'self-help-mindfulness', description: 'Habits, psychology & philosophy', icon: 'sparkles' },
+      { id: 6, name: 'History & Biography', slug: 'history-biography', description: 'Indian heritage, world history & memoirs', icon: 'landmark' },
+    ];
+
+    const DEFAULT_USERS = [
+      { id: 1, name: 'Aarav Sharma', email: 'admin@pustakalaya.in', role: 'admin', phone: '+91 98100 11223', city: 'New Delhi', state: 'Delhi', pincode: '110001', bio: 'Marketplace Administrator', is_active: true },
+      { id: 2, name: 'Meera Nair', email: 'meera.books@pustakalaya.in', role: 'seller', phone: '+91 98201 44556', city: 'Bengaluru', state: 'Karnataka', pincode: '560001', bio: 'Independent bookseller & rare edition curator in Indiranagar.', is_active: true },
+      { id: 3, name: 'Rohan Kulkarni', email: 'rohan.reads@pustakalaya.in', role: 'seller', phone: '+91 97654 33210', city: 'Pune', state: 'Maharashtra', pincode: '411004', bio: 'Engineering grad selling well-kept tech, sci-fi & UPSC books.', is_active: true },
+      { id: 4, name: 'Ananya Verma', email: 'ananya@pustakalaya.in', role: 'buyer', phone: '+91 98390 77889', city: 'Agra', state: 'Uttar Pradesh', pincode: '282001', bio: 'Avid reader of Indian fiction and history.', is_active: true },
+    ];
+
+    const DEFAULT_BOOKS = [
+      { id: 1, seller_id: 2, seller_name: 'Meera Nair', seller_city: 'Bengaluru', seller_state: 'Karnataka', category_id: 1, category_name: 'Fiction & Literature', category_slug: 'fiction-literature', title: 'The Palace of Illusions', author: 'Chitra Banerjee Divakaruni', isbn: '9780330458535', price_inr: 349, original_mrp_inr: 499, condition: 'New', listing_type: 'new', description: 'A luminous retelling of the Mahabharata through Panchaali\'s eyes. Brand new paperback edition.', stock_qty: 18, is_available: true, is_featured: true, is_bestseller: true, sales_count: 142, cover_hue: '#1E3A5F' },
+      { id: 2, seller_id: 2, seller_name: 'Meera Nair', seller_city: 'Bengaluru', seller_state: 'Karnataka', category_id: 5, category_name: 'Self-Help & Mindfulness', category_slug: 'self-help-mindfulness', title: 'Atomic Habits', author: 'James Clear', isbn: '9781847941831', price_inr: 449, original_mrp_inr: 799, condition: 'New', listing_type: 'new', description: 'An easy and proven way to build good habits and break bad ones. International paperback edition.', stock_qty: 25, is_available: true, is_featured: true, is_bestseller: true, sales_count: 310, cover_hue: '#C2591F' },
+      { id: 3, seller_id: 2, seller_name: 'Meera Nair', seller_city: 'Bengaluru', seller_state: 'Karnataka', category_id: 3, category_name: 'Business & Finance', category_slug: 'business-finance', title: 'The Psychology of Money', author: 'Morgan Housel', isbn: '9789390166268', price_inr: 299, original_mrp_inr: 399, condition: 'New', listing_type: 'new', description: 'Timeless lessons on wealth, greed, and happiness. Indian paperback edition.', stock_qty: 30, is_available: true, is_featured: true, is_bestseller: true, sales_count: 275, cover_hue: '#1F5F4A' },
+      { id: 4, seller_id: 3, seller_name: 'Rohan Kulkarni', seller_city: 'Pune', seller_state: 'Maharashtra', category_id: 2, category_name: 'Technology & Coding', category_slug: 'technology-coding', title: 'Designing Data-Intensive Applications', author: 'Martin Kleppmann', isbn: '9781449373320', price_inr: 1150, original_mrp_inr: 2250, condition: 'Like New', listing_type: 'used', description: 'Read once for system design prep. Clean pages, zero highlights, crisp spine.', stock_qty: 1, is_available: true, is_featured: true, is_bestseller: false, sales_count: 18, cover_hue: '#7C2D12' },
+      { id: 5, seller_id: 3, seller_name: 'Rohan Kulkarni', seller_city: 'Pune', seller_state: 'Maharashtra', category_id: 4, category_name: 'Academic & Exam Prep', category_slug: 'academic-exam-prep', title: 'Indian Polity (7th Edition)', author: 'M. Laxmikanth', isbn: '9789355325341', price_inr: 520, original_mrp_inr: 895, condition: 'Very Good', listing_type: 'used', description: 'Minimal pencil underlining in first 3 chapters; bindings and cover intact.', stock_qty: 2, is_available: true, is_featured: false, is_bestseller: true, sales_count: 64, cover_hue: '#14213D' },
+      { id: 6, seller_id: 3, seller_name: 'Rohan Kulkarni', seller_city: 'Pune', seller_state: 'Maharashtra', category_id: 2, category_name: 'Technology & Coding', category_slug: 'technology-coding', title: 'Clean Code: Agile Software Craftsmanship', author: 'Robert C. Martin', isbn: '9780132350884', price_inr: 680, original_mrp_inr: 1499, condition: 'Good', listing_type: 'used', description: 'Light shelf wear on corners, all pages crisp and legible. Great for software engineers.', stock_qty: 1, is_available: true, is_featured: false, is_bestseller: false, sales_count: 12, cover_hue: '#374151' },
+      { id: 7, seller_id: 2, seller_name: 'Meera Nair', seller_city: 'Bengaluru', seller_state: 'Karnataka', category_id: 6, category_name: 'History & Biography', category_slug: 'history-biography', title: 'India After Gandhi', author: 'Ramachandra Guha', isbn: '9789382616979', price_inr: 649, original_mrp_inr: 899, condition: 'New', listing_type: 'new', description: 'Revised anniversary edition covering the history of the world\'s largest democracy.', stock_qty: 12, is_available: true, is_featured: true, is_bestseller: true, sales_count: 115, cover_hue: '#8B4513' },
+      { id: 8, seller_id: 3, seller_name: 'Rohan Kulkarni', seller_city: 'Pune', seller_state: 'Maharashtra', category_id: 1, category_name: 'Fiction & Literature', category_slug: 'fiction-literature', title: 'The God of Small Things', author: 'Arundhati Roy', isbn: '9780143028574', price_inr: 190, original_mrp_inr: 399, condition: 'Acceptable', listing_type: 'used', description: 'Well-loved reading copy with creased spine and slight page tanning. Complete and readable.', stock_qty: 1, is_available: true, is_featured: false, is_bestseller: false, sales_count: 9, cover_hue: '#4A5568' },
+      { id: 9, seller_id: 2, seller_name: 'Meera Nair', seller_city: 'Bengaluru', seller_state: 'Karnataka', category_id: 1, category_name: 'Fiction & Literature', category_slug: 'fiction-literature', title: 'Tomb of Sand', author: 'Geetanjali Shree', isbn: '9780143455134', price_inr: 499, original_mrp_inr: 699, condition: 'New', listing_type: 'new', description: 'International Booker Prize winning novel translated from Hindi by Daisy Rockwell.', stock_qty: 9, is_available: true, is_featured: true, is_bestseller: false, sales_count: 54, cover_hue: '#B45309' },
+      { id: 10, seller_id: 3, seller_name: 'Rohan Kulkarni', seller_city: 'Pune', seller_state: 'Maharashtra', category_id: 3, category_name: 'Business & Finance', category_slug: 'business-finance', title: 'Zero to One', author: 'Peter Thiel', isbn: '9780753555194', price_inr: 240, original_mrp_inr: 599, condition: 'Like New', listing_type: 'used', description: 'Gift copy, unread condition with spotless cover.', stock_qty: 1, is_available: true, is_featured: false, is_bestseller: false, sales_count: 21, cover_hue: '#0F4C81' },
+    ];
+
+    const DEFAULT_ORDERS = [
+      {
+        id: 1001,
+        order_number: 'PKL-2026-1001',
+        buyer_id: 4,
+        buyer_name: 'Ananya Verma',
+        shipping_name: 'Ananya Verma',
+        shipping_phone: '+91 98390 77889',
+        shipping_address: '42 Civil Lines, Near St. Peter\'s College',
+        shipping_city: 'Agra',
+        shipping_state: 'Uttar Pradesh',
+        shipping_pincode: '282001',
+        subtotal_inr: 349,
+        shipping_inr: 49,
+        cod_fee_inr: 0,
+        total_inr: 398,
+        payment_method: 'razorpay',
+        payment_status: 'test_verified',
+        order_status: 'shipped',
+        created_at: '2026-11-26 14:20',
+        items: [
+          { id: 1, book_id: 1, seller_id: 2, title_snapshot: 'The Palace of Illusions', price_inr: 349, quantity: 1, condition_snapshot: 'New', item_status: 'shipped' }
+        ]
+      }
+    ];
+
+    const DEFAULT_PAYMENTS = [
+      { id: 1, order_id: 1001, order_number: 'PKL-2026-1001', provider: 'razorpay', mode: 'test', gateway_order_id: 'order_test_seed1001', gateway_payment_id: 'pay_test_seed1001', amount_inr: 398, currency: 'INR', status: 'authorized', created_at: '2026-11-26 14:20' }
+    ];
+
+    let state = {
+      route: 'home',
+      routeParams: {},
+      user: null,
+      token: null,
+      categories: [...DEFAULT_CATEGORIES],
+      users: [...DEFAULT_USERS],
+      books: [...DEFAULT_BOOKS],
+      cart: [],
+      wishlist: [4, 7],
+      orders: [...DEFAULT_ORDERS],
+      payments: [...DEFAULT_PAYMENTS],
+      filters: { q: '', category: '', condition: '', listing_type: '', max_price: '', available_only: false, sort: 'newest' },
+      loading: false,
+      codEnabled: true,
+      razorpayMode: 'test',
+      adminTab: 'reports',
+      editingBookId: null,
+    };
+
+    // Persist local preview state safely
+    function saveLocalState() {
+      try {
+        localStorage.setItem('pustakalaya_preview_v1', JSON.stringify({
+          user: state.user,
+          books: state.books,
+          cart: state.cart,
+          wishlist: state.wishlist,
+          orders: state.orders,
+          payments: state.payments,
+          categories: state.categories,
+          users: state.users,
+        }));
+      } catch (e) {}
+    }
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem('pustakalaya_preview_v1');
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed.books) state.books = parsed.books;
+        if (parsed.cart) state.cart = parsed.cart;
+        if (parsed.wishlist) state.wishlist = parsed.wishlist;
+        if (parsed.orders) state.orders = parsed.orders;
+        if (parsed.payments) state.payments = parsed.payments;
+        if (parsed.categories) state.categories = parsed.categories;
+        if (parsed.users) state.users = parsed.users;
+        if (parsed.user) state.user = parsed.user;
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 2. HELPERS & UI FEEDBACK
+    // =========================================================================
+    function esc(str) {
+      return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function formatINR(n) {
+      return '₹' + Number(n || 0).toLocaleString('en-IN');
+    }
+
+    function conditionBadgeClass(cond) {
+      switch (cond) {
+        case 'New': return 'bg-emerald-100 text-emerald-800 border-emerald-200';
+        case 'Like New': return 'bg-sky-100 text-sky-800 border-sky-200';
+        case 'Very Good': return 'bg-amber-100 text-amber-800 border-amber-200';
+        case 'Good': return 'bg-orange-100 text-orange-800 border-orange-200';
+        default: return 'bg-stone-200 text-stone-700 border-stone-300';
+      }
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const id = 'toast-' + Date.now();
+      const colors = type === 'error' ? 'bg-red-700 text-white' : type === 'info' ? 'bg-navy text-cream' : 'bg-emerald-700 text-white';
+      const el = document.createElement('div');
+      el.id = id;
+      el.className = `${colors} px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center justify-between gap-3 fade-in`;
+      el.innerHTML = `<span>${esc(message)}</span><button onclick="document.getElementById('${id}')?.remove()" class="opacity-80 hover:opacity-100">&times;</button>`;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 3800);
+    }
+
+    function openModal(html) {
+      const root = document.getElementById('modal-root');
+      root.innerHTML = `<div class="bg-cream rounded-2xl shadow-2xl max-w-2xl w-full p-6 sm:p-8 relative fade-in border border-navy/10 max-h-[90vh] overflow-y-auto">${html}</div>`;
+      root.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeModal() {
+      const root = document.getElementById('modal-root');
+      root.classList.add('hidden');
+      root.innerHTML = '';
+    }
+
+    function toggleMobileMenu(force) {
+      const el = document.getElementById('mobile-menu');
+      if (typeof force === 'boolean') el.classList.toggle('hidden', !force);
+      else el.classList.toggle('hidden');
+    }
+
+    function updateHeaderBadges() {
+      const cartCount = state.cart.reduce((s, i) => s + i.quantity, 0);
+      const cartBadge = document.getElementById('cart-badge');
+      cartBadge.textContent = cartCount;
+      cartBadge.classList.toggle('hidden', cartCount === 0);
+
+      const wishBadge = document.getElementById('wishlist-badge');
+      wishBadge.textContent = state.wishlist.length;
+      wishBadge.classList.toggle('hidden', state.wishlist.length === 0);
+
+      const authLabel = document.getElementById('auth-nav-label');
+      authLabel.textContent = state.user ? state.user.name.split(' ')[0] : 'Sign In';
+
+      const isAdmin = state.user && state.user.role === 'admin';
+      document.getElementById('nav-admin-btn').classList.toggle('hidden', !isAdmin);
+      document.getElementById('mobile-admin-btn').classList.toggle('hidden', !isAdmin);
+    }
+
+    // =========================================================================
+    // 3. NAVIGATION & ROUTING
+    // =========================================================================
+    function navigate(route, params = {}) {
+      state.route = route;
+      state.routeParams = params;
+      if (route === 'catalog') {
+        if (params.q !== undefined) state.filters.q = params.q;
+        if (params.category !== undefined) state.filters.category = params.category;
+        if (params.listing_type !== undefined) state.filters.listing_type = params.listing_type;
+        if (params.sort !== undefined) state.filters.sort = params.sort;
+      }
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function handleNavSearch(e) {
+      e.preventDefault();
+      const desk = document.getElementById('nav-search-input')?.value || '';
+      const mob = document.getElementById('mobile-search-input')?.value || '';
+      const q = (desk || mob).trim();
+      navigate('catalog', { q });
+    }
+
+    function handleAuthNavClick() {
+      if (state.user) navigate('profile');
+      else openAuthModal('login');
+    }
+
+    function openSellOrSellerDashboard() {
+      if (!state.user) {
+        openAuthModal('login', 'Sign in as a Seller (or register) to list your used or new books.');
+        return;
+      }
+      navigate('seller');
+    }
+
+    // =========================================================================
+    // 4. BOOK COVER GENERATOR & CARD COMPONENT
+    // =========================================================================
+    function renderBookCover(book, size = 'md') {
+      const h = size === 'lg' ? 'h-80' : 'h-56';
+      const hue = book.cover_hue || '#14213D';
+      const discount = book.original_mrp_inr && book.original_mrp_inr > book.price_inr
+        ? Math.round(((book.original_mrp_inr - book.price_inr) / book.original_mrp_inr) * 100)
+        : 0;
+      return `
+        <div class="${h} w-full rounded-xl relative overflow-hidden flex flex-col justify-between p-4 text-cream select-none" style="background: linear-gradient(145deg, ${hue} 0%, #0F172A 100%);">
+          <div class="absolute inset-y-0 left-0 w-3 bg-black/25"></div>
+          <div class="flex items-start justify-between gap-2 z-10 pl-2">
+            <span class="text-[10px] uppercase tracking-widest px-2 py-0.5 rounded bg-white/15 backdrop-blur font-semibold">${esc(book.listing_type === 'new' ? 'Brand New' : 'Pre-Loved')}</span>
+            ${discount > 0 ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-accent text-white">-${discount}%</span>` : ''}
+          </div>
+          <div class="z-10 pl-2 my-auto">
+            <h4 class="font-serif font-bold ${size === 'lg' ? 'text-2xl' : 'text-base'} leading-snug line-clamp-3 text-white">${esc(book.title)}</h4>
+            <p class="text-xs text-cream/75 mt-1.5 font-medium">${esc(book.author)}</p>
+          </div>
+          <div class="z-10 pl-2 flex items-center justify-between text-[10px] text-cream/60 border-t border-white/15 pt-2">
+            <span>ISBN ${esc(book.isbn)}</span>
+            <span>${esc(book.category_name || '')}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBookCard(book) {
+      const inWish = state.wishlist.includes(book.id);
+      const outOfStock = !book.is_available || book.stock_qty <= 0;
+      return `
+        <div class="bg-white rounded-2xl border border-navy/10 p-3.5 flex flex-col justify-between book-spine-shadow hover:-translate-y-0.5 transition-all">
+          <div>
+            <div class="relative cursor-pointer" onclick="openBookDetail(${book.id})">
+              ${renderBookCover(book)}
+              <button onclick="event.stopPropagation(); toggleWishlist(${book.id})" title="Toggle Wishlist" class="absolute bottom-3 right-3 w-8 h-8 rounded-full bg-white/95 text-navy shadow flex items-center justify-center hover:scale-105 transition-transform">
+                <i data-lucide="heart" class="w-4 h-4 ${inWish ? 'fill-accent text-accent' : ''}"></i>
+              </button>
+            </div>
+            <div class="mt-3 flex items-center justify-between gap-2">
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${conditionBadgeClass(book.condition)}">${esc(book.condition)}</span>
+              <span class="text-[11px] text-navy/60 truncate">by ${esc(book.seller_name)}</span>
+            </div>
+            <h3 onclick="openBookDetail(${book.id})" class="mt-2 font-serif font-bold text-base text-navy leading-snug line-clamp-2 cursor-pointer hover:text-accent transition-colors">${esc(book.title)}</h3>
+            <p class="text-xs text-navy/65 mt-0.5 truncate">${esc(book.author)}</p>
+          </div>
+          <div class="mt-3 pt-3 border-t border-navy/10 flex items-center justify-between gap-2">
+            <div>
+              <span class="font-bold text-lg text-navy">${formatINR(book.price_inr)}</span>
+              ${book.original_mrp_inr > book.price_inr ? `<span class="text-xs text-navy/45 line-through ml-1">${formatINR(book.original_mrp_inr)}</span>` : ''}
+            </div>
+            <button onclick="addToCart(${book.id})" ${outOfStock ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${outOfStock ? 'bg-stone-200 text-stone-500 cursor-not-allowed' : 'bg-accent text-white hover:bg-accentHover'}">
+              ${outOfStock ? 'Sold Out' : 'Add to Cart'}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 5. ACTIONS (CART, WISHLIST, AUTH, CHECKOUT, SELLER, ADMIN)
+    // =========================================================================
+    function addToCart(bookId, qty = 1) {
+      const book = state.books.find(b => b.id === bookId);
+      if (!book || !book.is_available || book.stock_qty <= 0) {
+        showToast('This book is currently unavailable.', 'error');
+        return;
+      }
+      const existing = state.cart.find(c => c.book_id === bookId);
+      if (existing) {
+        if (existing.quantity + qty > book.stock_qty) {
+          showToast(`Only ${book.stock_qty} copy/copies in stock.`, 'error');
+          return;
+        }
+        existing.quantity += qty;
+      } else {
+        state.cart.push({ book_id: bookId, quantity: qty });
+      }
+      saveLocalState();
+      updateHeaderBadges();
+      showToast(`Added "${book.title}" to cart`);
+      if (state.route === 'cart') render();
+    }
+
+    function updateCartQty(bookId, delta) {
+      const idx = state.cart.findIndex(c => c.book_id === bookId);
+      if (idx === -1) return;
+      const book = state.books.find(b => b.id === bookId);
+      const next = state.cart[idx].quantity + delta;
+      if (next <= 0) {
+        state.cart.splice(idx, 1);
+      } else if (book && next > book.stock_qty) {
+        showToast(`Max available stock is ${book.stock_qty}`, 'error');
+        return;
+      } else {
+        state.cart[idx].quantity = next;
+      }
+      saveLocalState();
+      updateHeaderBadges();
+      render();
+    }
+
+    function toggleWishlist(bookId) {
+      const idx = state.wishlist.indexOf(bookId);
+      if (idx >= 0) {
+        state.wishlist.splice(idx, 1);
+        showToast('Removed from wishlist', 'info');
+      } else {
+        state.wishlist.push(bookId);
+        showToast('Saved to wishlist');
+      }
+      saveLocalState();
+      updateHeaderBadges();
+      render();
+    }
+
+    function openBookDetail(bookId) {
+      const book = state.books.find(b => b.id === bookId);
+      if (!book) return;
+      const inWish = state.wishlist.includes(book.id);
+      const outOfStock = !book.is_available || book.stock_qty <= 0;
+      openModal(`
+        <button onclick="closeModal()" class="absolute top-4 right-4 p-2 rounded-full hover:bg-creamDark"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <div class="grid grid-cols-1 sm:grid-cols-5 gap-6">
+          <div class="sm:col-span-2">${renderBookCover(book, 'lg')}</div>
+          <div class="sm:col-span-3 flex flex-col justify-between">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border ${conditionBadgeClass(book.condition)}">${esc(book.condition)}</span>
+                <span class="text-xs px-2.5 py-0.5 rounded-full bg-navy/10 text-navy font-medium">${esc(book.category_name)}</span>
+              </div>
+              <h2 class="font-serif font-bold text-2xl text-navy mt-2">${esc(book.title)}</h2>
+              <p class="text-sm text-navy/70 font-medium">by ${esc(book.author)}</p>
+              <p class="text-xs text-navy/55 mt-1">ISBN-13: ${esc(book.isbn)}</p>
+
+              <div class="mt-4 flex items-baseline gap-2.5">
+                <span class="text-2xl font-bold text-navy">${formatINR(book.price_inr)}</span>
+                ${book.original_mrp_inr > book.price_inr ? `<span class="text-sm text-navy/45 line-through">${formatINR(book.original_mrp_inr)}</span>` : ''}
+                <span class="text-xs font-semibold ${outOfStock ? 'text-red-600' : 'text-emerald-700'}">
+                  ${outOfStock ? 'Out of Stock' : `${book.stock_qty} available`}
+                </span>
+              </div>
+
+              <div class="mt-3 p-3 rounded-xl bg-white border border-navy/10 text-xs text-navy/75">
+                <strong class="text-navy">Condition Note (${esc(book.condition)}):</strong> ${esc(CONDITION_DESC[book.condition] || '')}
+              </div>
+
+              <p class="mt-3 text-sm text-navy/80 leading-relaxed">${esc(book.description)}</p>
+
+              <div class="mt-4 p-3 rounded-xl bg-creamDark/70 flex items-center justify-between text-xs">
+                <div>
+                  <span class="text-navy/60 block">Sold by</span>
+                  <strong class="text-navy text-sm">${esc(book.seller_name)}</strong>
+                </div>
+                <span class="text-navy/70">${esc(book.seller_city)}, ${esc(book.seller_state)}</span>
+              </div>
+            </div>
+
+            <div class="mt-5 flex flex-wrap gap-2.5">
+              <button onclick="addToCart(${book.id}); closeModal();" ${outOfStock ? 'disabled' : ''} class="flex-1 py-2.5 px-4 rounded-xl font-semibold text-sm ${outOfStock ? 'bg-stone-200 text-stone-500' : 'bg-accent text-white hover:bg-accentHover'} transition-colors">
+                ${outOfStock ? 'Unavailable' : 'Add to Cart'}
+              </button>
+              <button onclick="toggleWishlist(${book.id}); openBookDetail(${book.id});" class="px-4 py-2.5 rounded-xl border border-navy/20 bg-white text-sm font-semibold hover:bg-creamDark flex items-center gap-1.5">
+                <i data-lucide="heart" class="w-4 h-4 ${inWish ? 'fill-accent text-accent' : ''}"></i>
+                ${inWish ? 'Saved' : 'Wishlist'}
+              </button>
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    function openAuthModal(mode = 'login', bannerMsg = '') {
+      openModal(`
+        <button onclick="closeModal()" class="absolute top-4 right-4 p-2 rounded-full hover:bg-creamDark"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <h2 class="font-serif font-bold text-2xl text-navy mb-1">${mode === 'login' ? 'Welcome Back' : 'Create Your Account'}</h2>
+        <p class="text-sm text-navy/65 mb-4">${bannerMsg || 'Buy new &amp; pre-loved books or list your own collection.'}</p>
+
+        <div class="flex gap-2 mb-5 border-b border-navy/10 pb-3">
+          <button onclick="openAuthModal('login')" class="px-4 py-1.5 rounded-lg text-sm font-semibold ${mode === 'login' ? 'bg-navy text-cream' : 'bg-white text-navy'}">Sign In</button>
+          <button onclick="openAuthModal('register')" class="px-4 py-1.5 rounded-lg text-sm font-semibold ${mode === 'register' ? 'bg-navy text-cream' : 'bg-white text-navy'}">Register</button>
+        </div>
+
+        ${mode === 'login' ? `
+          <form onsubmit="submitLogin(event)" class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-semibold mb-1">Email Address</label>
+              <input id="login-email" type="email" required placeholder="ananya@pustakalaya.in" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-navy/15 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Password</label>
+              <input id="login-pass" type="password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-navy/15 text-sm" />
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-accent text-white font-semibold text-sm hover:bg-accentHover">Sign In</button>
+          </form>
+          <div class="mt-5 pt-4 border-t border-navy/10">
+            <p class="text-xs font-semibold text-navy/60 mb-2">Quick Demo Sign-In:</p>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="quickDemoLogin('ananya@pustakalaya.in')" class="px-3 py-1.5 rounded-lg bg-white border border-navy/15 text-xs font-medium hover:border-accent">Buyer (Ananya)</button>
+              <button onclick="quickDemoLogin('rohan.reads@pustakalaya.in')" class="px-3 py-1.5 rounded-lg bg-white border border-navy/15 text-xs font-medium hover:border-accent">Seller (Rohan)</button>
+              <button onclick="quickDemoLogin('admin@pustakalaya.in')" class="px-3 py-1.5 rounded-lg bg-white border border-navy/15 text-xs font-medium hover:border-accent">Admin (Aarav)</button>
+            </div>
+          </div>
+        ` : `
+          <form onsubmit="submitRegister(event)" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold mb-1">Full Name</label>
+                <input id="reg-name" required minlength="2" class="w-full px-3 py-2 rounded-xl bg-white border border-navy/15 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Account Role</label>
+                <select id="reg-role" class="w-full px-3 py-2 rounded-xl bg-white border border-navy/15 text-sm">
+                  <option value="buyer">Buyer (Buy New &amp; Used)</option>
+                  <option value="seller">Seller (Also Sell Used Books)</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Email</label>
+              <input id="reg-email" type="email" required class="w-full px-3 py-2 rounded-xl bg-white border border-navy/15 text-sm" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold mb-1">Password (min 6 chars)</label>
+                <input id="reg-pass" type="password" required minlength="6" class="w-full px-3 py-2 rounded-xl bg-white border border-navy/15 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">City</label>
+                <input id="reg-city" placeholder="e.g. Agra" class="w-full px-3 py-2 rounded-xl bg-white border border-navy/15 text-sm" />
+              </div>
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-accent text-white font-semibold text-sm hover:bg-accentHover">Create Account</button>
+          </form>
+        `}
+      `);
+    }
+
+    function quickDemoLogin(email) {
+      const found = state.users.find(u => u.email === email);
+      if (!found) return;
+      state.user = { ...found };
+      saveLocalState();
+      updateHeaderBadges();
+      closeModal();
+      showToast(`Signed in as ${found.name} (${found.role})`);
+      render();
+    }
+
+    function submitLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim().toLowerCase();
+      const found = state.users.find(u => u.email.toLowerCase() === email);
+      if (!found) {
+        showToast('Account not found. Try a Demo Sign-In button or Register.', 'error');
+        return;
+      }
+      if (!found.is_active) {
+        showToast('Account is suspended by admin.', 'error');
+        return;
+      }
+      state.user = { ...found };
+      saveLocalState();
+      updateHeaderBadges();
+      closeModal();
+      showToast(`Welcome back, ${found.name}!`);
+      render();
+    }
+
+    function submitRegister(e) {
+      e.preventDefault();
+      const name = document.getElementById('reg-name').value.trim();
+      const email = document.getElementById('reg-email').value.trim().toLowerCase();
+      const role = document.getElementById('reg-role').value;
+      const city = document.getElementById('reg-city').value.trim() || 'New Delhi';
+      if (state.users.some(u => u.email.toLowerCase() === email)) {
+        showToast('Email already registered.', 'error');
+        return;
+      }
+      const newUser = {
+        id: Math.max(0, ...state.users.map(u => u.id)) + 1,
+        name, email, role, phone: '', city, state: 'India', pincode: '', bio: '', is_active: true
+      };
+      state.users.push(newUser);
+      state.user = { ...newUser };
+      saveLocalState();
+      updateHeaderBadges();
+      closeModal();
+      showToast(`Account created for ${name}!`);
+      render();
+    }
+
+    function logout() {
+      state.user = null;
+      saveLocalState();
+      updateHeaderBadges();
+      showToast('Signed out', 'info');
+      navigate('home');
+    }
+
+    // =========================================================================
+    // 6. VIEWS
+    // =========================================================================
+    function renderHome() {
+      const featured = state.books.filter(b => b.is_featured && b.is_available).slice(0, 4);
+      const bestsellers = [...state.books].filter(b => b.is_bestseller && b.is_available).sort((a, b) => b.sales_count - a.sales_count).slice(0, 4);
+      const usedRecent = state.books.filter(b => b.listing_type === 'used' && b.is_available).slice(0, 4);
+
+      return `
+        <!-- Hero -->
+        <section class="relative overflow-hidden bg-navy text-cream">
+          <img src="${HERO_IMAGE}" alt="Warm sunlit independent bookstore" class="absolute inset-0 w-full h-full object-cover opacity-35" />
+          <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div class="lg:col-span-7 space-y-5">
+              <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/20 text-accent border border-accent/40 text-xs font-semibold uppercase tracking-wider">
+                New Editions &amp; Quality-Checked Pre-Loved Books
+              </span>
+              <h1 class="font-serif font-bold text-3xl sm:text-5xl leading-tight text-white">
+                Give Great Books a Second Chapter — Or Discover Brand-New Reads.
+              </h1>
+              <p class="text-base sm:text-lg text-cream/85 max-w-2xl leading-relaxed">
+                Shop verified new titles and gently used books from readers across India, or list your own shelf in under two minutes.
+              </p>
+              <form onsubmit="handleHeroSearch(event)" class="flex flex-col sm:flex-row gap-2.5 max-w-xl pt-2">
+                <input id="hero-search-input" type="text" placeholder="Search by title, author, or ISBN-13..." class="flex-1 px-4 py-3 rounded-xl bg-white text-navy text-sm focus:outline-none" />
+                <button type="submit" class="px-6 py-3 rounded-xl bg-accent text-white font-semibold text-sm hover:bg-accentHover transition-colors shrink-0">Search Books</button>
+              </form>
+              <div class="flex flex-wrap gap-3 pt-1">
+                <button onclick="navigate('catalog', {listing_type: ''})" class="px-5 py-2.5 rounded-xl bg-white text-navy font-semibold text-sm hover:bg-creamDark transition-colors">Browse Catalog</button>
+                <button onclick="openSellOrSellerDashboard()" class="px-5 py-2.5 rounded-xl border border-white/30 text-white font-semibold text-sm hover:bg-white/10 transition-colors">Sell Used Books</button>
+              </div>
+            </div>
+            <div class="lg:col-span-5 hidden lg:grid grid-cols-2 gap-3">
+              <div class="bg-cream/95 text-navy p-4 rounded-2xl shadow-lg">
+                <p class="text-xs font-semibold text-accent uppercase">5 Condition Grades</p>
+                <p class="font-serif font-bold text-lg mt-1">New to Acceptable</p>
+                <p class="text-xs text-navy/70 mt-1">Transparent grading on every pre-loved listing.</p>
+              </div>
+              <div class="bg-cream/95 text-navy p-4 rounded-2xl shadow-lg">
+                <p class="text-xs font-semibold text-accent uppercase">India-Ready</p>
+                <p class="font-serif font-bold text-lg mt-1">Razorpay &amp; COD</p>
+                <p class="text-xs text-navy/70 mt-1">UPI, cards &amp; Cash on Delivery with order tracking.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Categories -->
+        <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12">
+          <div class="flex items-end justify-between mb-6">
+            <div>
+              <h2 class="font-serif font-bold text-2xl sm:text-3xl text-navy">Browse by Category</h2>
+              <p class="text-sm text-navy/65 mt-1">Curated shelves across fiction, engineering, UPSC prep &amp; more.</p>
+            </div>
+            <button onclick="navigate('catalog')" class="text-sm font-semibold text-accent hover:underline">View All &rarr;</button>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+            ${state.categories.map(c => {
+              const count = state.books.filter(b => b.category_slug === c.slug && b.is_available).length;
+              return `
+                <button onclick="navigate('catalog', {category: '${esc(c.slug)}'})" class="text-left p-4 rounded-2xl bg-white border border-navy/10 hover:border-accent hover:-translate-y-0.5 transition-all">
+                  <div class="w-9 h-9 rounded-xl bg-accent/10 text-accent flex items-center justify-center mb-3">
+                    <i data-lucide="${esc(c.icon || 'book-open')}" class="w-4 h-4"></i>
+                  </div>
+                  <h3 class="font-semibold text-sm text-navy leading-snug">${esc(c.name)}</h3>
+                  <p class="text-xs text-navy/55 mt-1">${count} available</p>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </section>
+
+        <!-- Featured Books -->
+        <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14">
+          <div class="flex items-end justify-between mb-6">
+            <div>
+              <h2 class="font-serif font-bold text-2xl sm:text-3xl text-navy">Featured Picks</h2>
+              <p class="text-sm text-navy/65 mt-1">Hand-picked new releases and standout editions.</p>
+            </div>
+            <button onclick="navigate('catalog')" class="text-sm font-semibold text-accent hover:underline">Explore All &rarr;</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            ${featured.map(renderBookCard).join('')}
+          </div>
+        </section>
+
+        <!-- Bestsellers -->
+        <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14">
+          <div class="flex items-end justify-between mb-6">
+            <div>
+              <h2 class="font-serif font-bold text-2xl sm:text-3xl text-navy">Bestsellers</h2>
+              <p class="text-sm text-navy/65 mt-1">Most-ordered books across India this month.</p>
+            </div>
+            <button onclick="navigate('catalog', {sort: 'bestsellers'})" class="text-sm font-semibold text-accent hover:underline">See Bestsellers &rarr;</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            ${bestsellers.map(renderBookCard).join('')}
+          </div>
+        </section>
+
+        <!-- Recently Listed Used Books -->
+        <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14">
+          <div class="flex items-end justify-between mb-6">
+            <div>
+              <h2 class="font-serif font-bold text-2xl sm:text-3xl text-navy">Recently Listed Used Books</h2>
+              <p class="text-sm text-navy/65 mt-1">Save up to 60% on pre-loved copies from verified readers.</p>
+            </div>
+            <button onclick="navigate('catalog', {listing_type: 'used'})" class="text-sm font-semibold text-accent hover:underline">Browse Used Books &rarr;</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            ${usedRecent.map(renderBookCard).join('')}
+          </div>
+        </section>
+
+        <!-- How It Works -->
+        <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16">
+          <div class="bg-creamDark/70 rounded-3xl p-8 sm:p-10 border border-navy/10">
+            <div class="text-center max-w-2xl mx-auto mb-10">
+              <h2 class="font-serif font-bold text-2xl sm:text-3xl text-navy">How Pustakalaya Works</h2>
+              <p class="text-sm text-navy/70 mt-2">Whether you want a crisp new release or a budget-friendly second-hand textbook.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div class="bg-white p-6 rounded-2xl border border-navy/10">
+                <span class="w-8 h-8 rounded-full bg-accent text-white font-bold text-sm flex items-center justify-center mb-4">1</span>
+                <h3 class="font-serif font-bold text-lg text-navy">Discover &amp; Compare</h3>
+                <p class="text-sm text-navy/70 mt-1.5">Filter by ISBN, category, and exact condition grade (New, Like New, Very Good, Good, or Acceptable).</p>
+              </div>
+              <div class="bg-white p-6 rounded-2xl border border-navy/10">
+                <span class="w-8 h-8 rounded-full bg-accent text-white font-bold text-sm flex items-center justify-center mb-4">2</span>
+                <h3 class="font-serif font-bold text-lg text-navy">Pay Your Way</h3>
+                <p class="text-sm text-navy/70 mt-1.5">Check out with Razorpay (Test Mode until live keys are added) or Cash on Delivery across India.</p>
+              </div>
+              <div class="bg-white p-6 rounded-2xl border border-navy/10">
+                <span class="w-8 h-8 rounded-full bg-accent text-white font-bold text-sm flex items-center justify-center mb-4">3</span>
+                <h3 class="font-serif font-bold text-lg text-navy">Sell Your Shelf</h3>
+                <p class="text-sm text-navy/70 mt-1.5">List used books from your Seller Dashboard, set your price in ₹, and manage orders seamlessly.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function handleHeroSearch(e) {
+      e.preventDefault();
+      const q = document.getElementById('hero-search-input').value.trim();
+      navigate('catalog', { q });
+    }
+
+    function renderCatalog() {
+      const f = state.filters;
+      let items = state.books.filter(b => {
+        if (f.q) {
+          const q = f.q.toLowerCase();
+          if (!b.title.toLowerCase().includes(q) && !b.author.toLowerCase().includes(q) && !b.isbn.toLowerCase().includes(q)) return false;
+        }
+        if (f.category && b.category_slug !== f.category) return false;
+        if (f.condition && b.condition !== f.condition) return false;
+        if (f.listing_type && b.listing_type !== f.listing_type) return false;
+        if (f.max_price && b.price_inr > Number(f.max_price)) return false;
+        if (f.available_only && (!b.is_available || b.stock_qty <= 0)) return false;
+        return true;
+      });
+
+      if (f.sort === 'price_asc') items.sort((a, b) => a.price_inr - b.price_inr);
+      else if (f.sort === 'price_desc') items.sort((a, b) => b.price_inr - a.price_inr);
+      else if (f.sort === 'bestsellers') items.sort((a, b) => b.sales_count - a.sales_count);
+      else items.sort((a, b) => b.id - a.id);
+
+      return `
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+            <div>
+              <h1 class="font-serif font-bold text-3xl text-navy">Book Catalog</h1>
+              <p class="text-sm text-navy/65 mt-1">${items.length} book${items.length === 1 ? '' : 's'} matching your filters</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="text-xs font-semibold text-navy/70">Sort:</label>
+              <select onchange="state.filters.sort = this.value; render();" class="px-3 py-2 rounded-xl bg-white border border-navy/15 text-sm">
+                <option value="newest" ${f.sort === 'newest' ? 'selected' : ''}>Newest First</option>
+                <option value="price_asc" ${f.sort === 'price_asc' ? 'selected' : ''}>Price: Low to High</option>
+                <option value="price_desc" ${f.sort === 'price_desc' ? 'selected' : ''}>Price: High to Low</option>
+                <option value="bestsellers" ${f.sort === 'bestsellers' ? 'selected' : ''}>Bestsellers</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Filters Sidebar -->
+            <aside class="lg:col-span-3 bg-white rounded-2xl border border-navy/10 p-5 h-fit space-y-4">
+              <div class="flex items-center justify-between">
+                <h2 class="font-semibold text-sm uppercase tracking-wider text-navy">Filters</h2>
+                <button onclick="resetFilters()" class="text-xs text-accent font-semibold hover:underline">Reset</button>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Search</label>
+                <input type="text" value="${esc(f.q)}" oninput="state.filters.q = this.value; render();" placeholder="Title, author, ISBN..." class="w-full px-3 py-2 rounded-lg bg-cream/60 border border-navy/15 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Category</label>
+                <select onchange="state.filters.category = this.value; render();" class="w-full px-3 py-2 rounded-lg bg-cream/60 border border-navy/15 text-sm">
+                  <option value="">All Categories</option>
+                  ${state.categories.map(c => `<option value="${esc(c.slug)}" ${f.category === c.slug ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Condition</label>
+                <select onchange="state.filters.condition = this.value; render();" class="w-full px-3 py-2 rounded-lg bg-cream/60 border border-navy/15 text-sm">
+                  <option value="">Any Condition</option>
+                  ${CONDITIONS.map(c => `<option value="${c}" ${f.condition === c ? 'selected' : ''}>${c}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Type</label>
+                <div class="flex gap-1.5">
+                  ${[['', 'All'], ['new', 'New'], ['used', 'Used']].map(([val, lbl]) => `
+                    <button onclick="state.filters.listing_type = '${val}'; render();" class="flex-1 py-1.5 rounded-lg text-xs font-semibold border ${f.listing_type === val ? 'bg-navy text-cream border-navy' : 'bg-white text-navy border-navy/15'}">${lbl}</button>
+                  `).join('')}
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Max Price (₹)</label>
+                <input type="number" min="0" value="${esc(f.max_price)}" oninput="state.filters.max_price = this.value; render();" placeholder="e.g. 600" class="w-full px-3 py-2 rounded-lg bg-cream/60 border border-navy/15 text-sm" />
+              </div>
+              <label class="flex items-center gap-2 text-xs font-medium cursor-pointer">
+                <input type="checkbox" ${f.available_only ? 'checked' : ''} onchange="state.filters.available_only = this.checked; render();" class="rounded accent-accent" />
+                In-stock books only
+              </label>
+            </aside>
+
+            <!-- Results Grid -->
+            <div class="lg:col-span-9">
+              ${items.length === 0 ? `
+                <div class="bg-white rounded-2xl border border-navy/10 p-12 text-center">
+                  <i data-lucide="book-x" class="w-10 h-10 text-navy/35 mx-auto mb-3"></i>
+                  <h3 class="font-serif font-bold text-xl text-navy">No matching books found</h3>
+                  <p class="text-sm text-navy/65 mt-1">Try broadening your search or clearing active filters.</p>
+                  <button onclick="resetFilters()" class="mt-4 px-5 py-2 rounded-xl bg-accent text-white text-sm font-semibold">Clear All Filters</button>
+                </div>
+              ` : `
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+                  ${items.map(renderBookCard).join('')}
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function resetFilters() {
+      state.filters = { q: '', category: '', condition: '', listing_type: '', max_price: '', available_only: false, sort: 'newest' };
+      render();
+    }
+
+    function renderWishlist() {
+      const books = state.books.filter(b => state.wishlist.includes(b.id));
+      return `
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <h1 class="font-serif font-bold text-3xl text-navy mb-2">Your Wishlist</h1>
+          <p class="text-sm text-navy/65 mb-6">${books.length} saved book${books.length === 1 ? '' : 's'}</p>
+          ${books.length === 0 ? `
+            <div class="bg-white rounded-2xl border border-navy/10 p-12 text-center">
+              <p class="font-serif font-bold text-xl text-navy">Your wishlist is empty</p>
+              <p class="text-sm text-navy/65 mt-1">Tap the heart icon on any book to save it for later.</p>
+              <button onclick="navigate('catalog')" class="mt-4 px-5 py-2.5 rounded-xl bg-accent text-white text-sm font-semibold">Browse Books</button>
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">${books.map(renderBookCard).join('')}</div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderCartAndCheckout() {
+      const enriched = state.cart.map(ci => {
+        const b = state.books.find(x => x.id === ci.book_id);
+        return b ? { ...ci, book: b } : null;
+      }).filter(Boolean);
+
+      const subtotal = enriched.reduce((s, i) => s + i.book.price_inr * i.quantity, 0);
+      const shipping = subtotal === 0 ? 0 : (subtotal >= 499 ? 0 : 49);
+
+      return `
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <h1 class="font-serif font-bold text-3xl text-navy mb-6">Shopping Cart &amp; Checkout</h1>
+          ${enriched.length === 0 ? `
+            <div class="bg-white rounded-2xl border border-navy/10 p-12 text-center">
+              <i data-lucide="shopping-bag" class="w-10 h-10 text-navy/35 mx-auto mb-3"></i>
+              <h2 class="font-serif font-bold text-xl text-navy">Your cart is empty</h2>
+              <p class="text-sm text-navy/65 mt-1">Explore new releases or affordable second-hand books.</p>
+              <button onclick="navigate('catalog')" class="mt-4 px-5 py-2.5 rounded-xl bg-accent text-white text-sm font-semibold">Browse Books</button>
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+              <div class="lg:col-span-7 space-y-4">
+                ${enriched.map(item => `
+                  <div class="bg-white rounded-2xl border border-navy/10 p-4 flex items-center justify-between gap-4">
+                    <div class="flex items-center gap-4 min-w-0">
+                      <div class="w-16 h-20 rounded-lg shrink-0 flex items-center justify-center text-white font-serif font-bold text-xs p-2 text-center" style="background:${item.book.cover_hue || '#14213D'}">${esc(item.book.title.slice(0, 18))}</div>
+                      <div class="min-w-0">
+                        <h3 class="font-serif font-bold text-base text-navy truncate">${esc(item.book.title)}</h3>
+                        <p class="text-xs text-navy/65">${esc(item.book.author)} &middot; <span class="font-semibold">${esc(item.book.condition)}</span></p>
+                        <p class="text-sm font-bold text-navy mt-1">${formatINR(item.book.price_inr)}</p>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                      <button onclick="updateCartQty(${item.book.id}, -1)" class="w-8 h-8 rounded-lg border border-navy/15 font-bold hover:bg-creamDark">-</button>
+                      <span class="w-6 text-center text-sm font-semibold">${item.quantity}</span>
+                      <button onclick="updateCartQty(${item.book.id}, 1)" class="w-8 h-8 rounded-lg border border-navy/15 font-bold hover:bg-creamDark">+</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+
+              <!-- Checkout Form -->
+              <div class="lg:col-span-5 bg-white rounded-2xl border border-navy/10 p-6 h-fit">
+                <h2 class="font-serif font-bold text-xl text-navy mb-4">Delivery &amp; Payment</h2>
+                <form onsubmit="submitCheckout(event)" class="space-y-3">
+                  <input id="chk-name" required placeholder="Full Name" value="${esc(state.user?.name || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-cream/50 border border-navy/15 text-sm" />
+                  <input id="chk-phone" required placeholder="Phone (+91 ...)" value="${esc(state.user?.phone || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-cream/50 border border-navy/15 text-sm" />
+                  <input id="chk-addr" required placeholder="House / Street / Locality" class="w-full px-3.5 py-2.5 rounded-xl bg-cream/50 border border-navy/15 text-sm" />
+                  <div class="grid grid-cols-3 gap-2">
+                    <input id="chk-city" required placeholder="City" value="${esc(state.user?.city || '')}" class="px-3 py-2 rounded-xl bg-cream/50 border border-navy/15 text-sm" />
+                    <input id="chk-state" required placeholder="State" value="${esc(state.user?.state || '')}" class="px-3 py-2 rounded-xl bg-cream/50 border border-navy/15 text-sm" />
+                    <input id="chk-pin" required pattern="\\d{6}" placeholder="Pincode" value="${esc(state.user?.pincode || '')}" class="px-3 py-2 rounded-xl bg-cream/50 border border-navy/15 text-sm" />
+                  </div>
+
+                  <div class="pt-2">
+                    <label class="block text-xs font-semibold text-navy/70 mb-2">Payment Method</label>
+                    <div class="space-y-2">
+                      <label class="flex items-start gap-2.5 p-3 rounded-xl border border-navy/15 cursor-pointer hover:border-accent">
+                        <input type="radio" name="pay_method" value="razorpay" checked onchange="updateCheckoutTotal(${subtotal}, ${shipping})" class="mt-1 accent-accent" />
+                        <div class="text-xs">
+                          <strong class="text-sm text-navy block">Razorpay (UPI / Cards / NetBanking) <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 ml-1">Test Mode</span></strong>
+                          <span class="text-navy/65">Runs in Test Mode until live Razorpay API keys are configured on the server.</span>
+                        </div>
+                      </label>
+                      ${state.codEnabled ? `
+                        <label class="flex items-start gap-2.5 p-3 rounded-xl border border-navy/15 cursor-pointer hover:border-accent">
+                          <input type="radio" name="pay_method" value="cod" onchange="updateCheckoutTotal(${subtotal}, ${shipping})" class="mt-1 accent-accent" />
+                          <div class="text-xs">
+                            <strong class="text-sm text-navy block">Cash on Delivery (COD)</strong>
+                            <span class="text-navy/65">Pay in cash upon delivery (+₹40 COD handling fee).</span>
+                          </div>
+                        </label>
+                      ` : ''}
+                    </div>
+                  </div>
+
+                  <div class="pt-3 border-t border-navy/10 space-y-1.5 text-sm">
+                    <div class="flex justify-between"><span class="text-navy/65">Subtotal</span><span>${formatINR(subtotal)}</span></div>
+                    <div class="flex justify-between"><span class="text-navy/65">Shipping ${subtotal >= 499 ? '(Free over ₹499)' : ''}</span><span>${shipping === 0 ? 'Free' : formatINR(shipping)}</span></div>
+                    <div id="chk-cod-row" class="hidden flex justify-between"><span class="text-navy/65">COD Fee</span><span>₹40</span></div>
+                    <div class="flex justify-between font-bold text-base text-navy pt-1.5 border-t border-navy/10"><span>Total</span><span id="chk-total">${formatINR(subtotal + shipping)}</span></div>
+                  </div>
+
+                  <button type="submit" class="w-full py-3 rounded-xl bg-accent text-white font-semibold text-sm hover:bg-accentHover transition-colors">
+                    Place Order
+                  </button>
+                </form>
+              </div>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function updateCheckoutTotal(subtotal, shipping) {
+      const method = document.querySelector('input[name="pay_method"]:checked')?.value || 'razorpay';
+      const codFee = method === 'cod' ? 40 : 0;
+      document.getElementById('chk-cod-row')?.classList.toggle('hidden', codFee === 0);
+      const el = document.getElementById('chk-total');
+      if (el) el.textContent = formatINR(subtotal + shipping + codFee);
+    }
+
+    function submitCheckout(e) {
+      e.preventDefault();
+      if (!state.user) {
+        openAuthModal('login', 'Please sign in to complete your order.');
+        return;
+      }
+      const method = document.querySelector('input[name="pay_method"]:checked')?.value || 'razorpay';
+      const payload = {
+        shipping_name: document.getElementById('chk-name').value.trim(),
+        shipping_phone: document.getElementById('chk-phone').value.trim(),
+        shipping_address: document.getElementById('chk-addr').value.trim(),
+        shipping_city: document.getElementById('chk-city').value.trim(),
+        shipping_state: document.getElementById('chk-state').value.trim(),
+        shipping_pincode: document.getElementById('chk-pin').value.trim(),
+        payment_method: method,
+      };
+
+      const enriched = state.cart.map(ci => ({ ...ci, book: state.books.find(b => b.id === ci.book_id) })).filter(x => x.book);
+      const subtotal = enriched.reduce((s, i) => s + i.book.price_inr * i.quantity, 0);
+      const shipping = subtotal >= 499 ? 0 : 49;
+      const codFee = method === 'cod' ? 40 : 0;
+      const total = subtotal + shipping + codFee;
+
+      if (method === 'razorpay') {
+        // Show explicit Razorpay Test Mode confirmation modal — never silently fake a live payment
+        const testOrderId = 'order_test_' + Math.random().toString(36).slice(2, 10);
+        openModal(`
+          <button onclick="closeModal()" class="absolute top-4 right-4 p-2 rounded-full hover:bg-creamDark"><i data-lucide="x" class="w-5 h-5"></i></button>
+          <div class="flex items-center gap-2 text-amber-700 bg-amber-50 border border-amber-200 px-3 py-2 rounded-xl text-xs font-semibold mb-4">
+            <i data-lucide="shield-alert" class="w-4 h-4"></i>
+            Razorpay Test Mode — No real money is charged (live API keys not configured in preview)
+          </div>
+          <h3 class="font-serif font-bold text-2xl text-navy">Razorpay Test Checkout</h3>
+          <p class="text-sm text-navy/70 mt-1">Order Reference: <code class="bg-creamDark px-1.5 py-0.5 rounded">${testOrderId}</code></p>
+          <p class="text-2xl font-bold text-navy mt-3">${formatINR(total)}</p>
+          <div class="mt-5 flex gap-3">
+            <button onclick='finalizeOrder(${JSON.stringify(payload)}, "razorpay", "${testOrderId}")' class="flex-1 py-2.5 rounded-xl bg-accent text-white font-semibold text-sm hover:bg-accentHover">Simulate Test Payment Success</button>
+            <button onclick="closeModal(); showToast('Test payment cancelled — order not placed.', 'info');" class="px-4 py-2.5 rounded-xl border border-navy/20 text-sm font-semibold">Cancel</button>
+          </div>
+        `);
+      } else {
+        finalizeOrder(payload, 'cod', '');
+      }
+    }
+
+    function finalizeOrder(shipping, method, gwOrderId) {
+      const enriched = state.cart.map(ci => ({ ...ci, book: state.books.find(b => b.id === ci.book_id) })).filter(x => x.book);
+      const subtotal = enriched.reduce((s, i) => s + i.book.price_inr * i.quantity, 0);
+      const shippingFee = subtotal >= 499 ? 0 : 49;
+      const codFee = method === 'cod' ? 40 : 0;
+      const total = subtotal + shippingFee + codFee;
+      const orderId = Math.max(1001, ...state.orders.map(o => o.id)) + 1;
+      const orderNumber = 'PKL-2026-' + orderId;
+
+      const orderItems = enriched.map((i, idx) => {
+        i.book.stock_qty = Math.max(0, i.book.stock_qty - i.quantity);
+        i.book.sales_count += i.quantity;
+        if (i.book.stock_qty === 0) i.book.is_available = false;
+        return {
+          id: Date.now() + idx,
+          book_id: i.book.id,
+          seller_id: i.book.seller_id,
+          title_snapshot: i.book.title,
+          price_inr: i.book.price_inr,
+          quantity: i.quantity,
+          condition_snapshot: i.book.condition,
+          item_status: 'confirmed',
+        };
+      });
+
+      const newOrder = {
+        id: orderId,
+        order_number: orderNumber,
+        buyer_id: state.user.id,
+        buyer_name: state.user.name,
+        ...shipping,
+        subtotal_inr: subtotal,
+        shipping_inr: shippingFee,
+        cod_fee_inr: codFee,
+        total_inr: total,
+        payment_method: method,
+        payment_status: method === 'cod' ? 'cod_pending' : 'test_verified',
+        order_status: 'confirmed',
+        created_at: new Date().toISOString().slice(0, 16).replace('T', ' '),
+        items: orderItems,
+      };
+
+      state.orders.unshift(newOrder);
+      state.payments.unshift({
+        id: state.payments.length + 1,
+        order_id: orderId,
+        order_number: orderNumber,
+        provider: method,
+        mode: method === 'cod' ? 'live' : 'test',
+        gateway_order_id: gwOrderId,
+        gateway_payment_id: method === 'razorpay' ? 'pay_test_' + Math.random().toString(36).slice(2, 8) : '',
+        amount_inr: total,
+        currency: 'INR',
+        status: method === 'cod' ? 'cod_pending' : 'authorized',
+        created_at: newOrder.created_at,
+      });
+
+      state.cart = [];
+      saveLocalState();
+      updateHeaderBadges();
+      closeModal();
+      showToast(method === 'cod' ? `COD Order ${orderNumber} confirmed!` : `Order ${orderNumber} placed in Razorpay Test Mode!`);
+      navigate('orders');
+    }
+
+    function renderOrders() {
+      const myOrders = state.user ? state.orders.filter(o => o.buyer_id === state.user.id || state.user.role === 'admin') : [];
+      const steps = ['placed', 'confirmed', 'packed', 'shipped', 'delivered'];
+
+      return `
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <h1 class="font-serif font-bold text-3xl text-navy mb-2">Order Tracking</h1>
+          <p class="text-sm text-navy/65 mb-6">Track live shipment milestones and payment verification status.</p>
+          ${!state.user ? `
+            <div class="bg-white rounded-2xl border border-navy/10 p-10 text-center">
+              <p class="font-serif font-bold text-xl text-navy">Sign in to view your orders</p>
+              <button onclick="openAuthModal('login')" class="mt-4 px-5 py-2.5 rounded-xl bg-accent text-white text-sm font-semibold">Sign In</button>
+            </div>
+          ` : myOrders.length === 0 ? `
+            <div class="bg-white rounded-2xl border border-navy/10 p-10 text-center">
+              <p class="font-serif font-bold text-xl text-navy">No orders yet</p>
+              <button onclick="navigate('catalog')" class="mt-4 px-5 py-2.5 rounded-xl bg-accent text-white text-sm font-semibold">Start Shopping</button>
+            </div>
+          ` : `
+            <div class="space-y-5">
+              ${myOrders.map(o => {
+                const activeIdx = steps.indexOf(o.order_status);
+                return `
+                  <div class="bg-white rounded-2xl border border-navy/10 p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-navy/10">
+                      <div>
+                        <span class="font-serif font-bold text-lg text-navy">${esc(o.order_number)}</span>
+                        <span class="text-xs text-navy/55 ml-2">${esc(o.created_at)}</span>
+                      </div>
+                      <div class="flex items-center gap-2 text-xs">
+                        <span class="px-2.5 py-1 rounded-full bg-navy/10 text-navy font-semibold uppercase">${esc(o.payment_method)} &middot; ${esc(o.payment_status)}</span>
+                        <span class="px-2.5 py-1 rounded-full bg-accent/15 text-accent font-bold uppercase">${esc(o.order_status)}</span>
+                      </div>
+                    </div>
+
+                    <!-- Progress Timeline -->
+                    <div class="grid grid-cols-5 gap-2 my-5">
+                      ${steps.map((st, idx) => `
+                        <div class="text-center">
+                          <div class="h-1.5 rounded-full ${idx <= activeIdx ? 'bg-accent' : 'bg-navy/10'}"></div>
+                          <span class="text-[11px] font-semibold mt-1.5 block capitalize ${idx <= activeIdx ? 'text-navy' : 'text-navy/40'}">${st}</span>
+                        </div>
+                      `).join('')}
+                    </div>
+
+                    <div class="space-y-2 text-sm">
+                      ${o.items.map(it => `
+                        <div class="flex justify-between">
+                          <span>${esc(it.title_snapshot)} <span class="text-xs text-navy/55">(${esc(it.condition_snapshot)} &times; ${it.quantity})</span></span>
+                          <span class="font-semibold">${formatINR(it.price_inr * it.quantity)}</span>
+                        </div>
+                      `).join('')}
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-navy/10 flex flex-wrap justify-between text-xs text-navy/70">
+                      <span>Deliver to: ${esc(o.shipping_name)}, ${esc(o.shipping_city)} (${esc(o.shipping_pincode)})</span>
+                      <span class="text-base font-bold text-navy">Total: ${formatINR(o.total_inr)}</span>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderProfile() {
+      if (!state.user) return `<div class="p-12 text-center"><button onclick="openAuthModal('login')" class="px-5 py-2.5 rounded-xl bg-accent text-white font-semibold">Sign In</button></div>`;
+      const u = state.user;
+      return `
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div class="flex items-center justify-between mb-6">
+            <div>
+              <h1 class="font-serif font-bold text-3xl text-navy">Your Profile</h1>
+              <p class="text-sm text-navy/65">Role: <strong class="uppercase text-accent">${esc(u.role)}</strong> &middot; ${esc(u.email)}</p>
+            </div>
+            <button onclick="logout()" class="px-4 py-2 rounded-xl border border-navy/20 text-sm font-semibold hover:bg-white">Sign Out</button>
+          </div>
+          <form onsubmit="saveProfile(event)" class="bg-white rounded-2xl border border-navy/10 p-6 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div><label class="block text-xs font-semibold mb-1">Full Name</label><input id="prof-name" required value="${esc(u.name)}" class="w-full px-3 py-2 rounded-xl border border-navy/15 text-sm" /></div>
+              <div><label class="block text-xs font-semibold mb-1">Phone</label><input id="prof-phone" value="${esc(u.phone || '')}" class="w-full px-3 py-2 rounded-xl border border-navy/15 text-sm" /></div>
+              <div><label class="block text-xs font-semibold mb-1">City</label><input id="prof-city" value="${esc(u.city || '')}" class="w-full px-3 py-2 rounded-xl border border-navy/15 text-sm" /></div>
+              <div><label class="block text-xs font-semibold mb-1">State</label><input id="prof-state" value="${esc(u.state || '')}" class="w-full px-3 py-2 rounded-xl border border-navy/15 text-sm" /></div>
+              <div><label class="block text-xs font-semibold mb-1">Pincode</label><input id="prof-pin" value="${esc(u.pincode || '')}" class="w-full px-3 py-2 rounded-xl border border-navy/15 text-sm" /></div>
+            </div>
+            <div><label class="block text-xs font-semibold mb-1">Reader / Seller Bio</label><textarea id="prof-bio" rows="3" class="w-full px-3 py-2 rounded-xl border border-navy/15 text-sm">${esc(u.bio || '')}</textarea></div>
+            <div class="flex flex-wrap gap-3">
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-accent text-white font-semibold text-sm hover:bg-accentHover">Save Profile</button>
+              <button type="button" onclick="navigate('seller')" class="px-5 py-2.5 rounded-xl bg-navy text-cream font-semibold text-sm">Open Seller Dashboard</button>
+            </div>
+          </form>
+        </div>
+      `;
+    }
+
+    function saveProfile(e) {
+      e.preventDefault();
+      state.user.name = document.getElementById('prof-name').value.trim();
+      state.user.phone = document.getElementById('prof-phone').value.trim();
+      state.user.city = document.getElementById('prof-city').value.trim();
+      state.user.state = document.getElementById('prof-state').value.trim();
+      state.user.pincode = document.getElementById('prof-pin').value.trim();
+      state.user.bio = document.getElementById('prof-bio').value.trim();
+      const idx = state.users.findIndex(u => u.id === state.user.id);
+      if (idx >= 0) state.users[idx] = { ...state.user };
+      saveLocalState();
+      updateHeaderBadges();
+      showToast('Profile updated');
+      render();
+    }
+
+    // =========================================================================
+    // 7. SELLER DASHBOARD
+    // =========================================================================
+    function renderSellerDashboard() {
+      if (!state.user) return `<div class="p-12 text-center"><button onclick="openAuthModal('login')" class="px-5 py-2.5 rounded-xl bg-accent text-white font-semibold">Sign In to Sell</button></div>`;
+      const myBooks = state.books.filter(b => b.seller_id === state.user.id || state.user.role === 'admin');
+      const editing = state.editingBookId ? state.books.find(b => b.id === state.editingBookId) : null;
+      const sellerOrders = [];
+      state.orders.forEach(o => {
+        o.items.forEach(it => {
+          if (it.seller_id === state.user.id || state.user.role === 'admin') {
+            sellerOrders.push({ ...it, order_number: o.order_number, buyer_name: o.shipping_name, city: o.shipping_city });
+          }
+        });
+      });
+
+      return `
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h1 class="font-serif font-bold text-3xl text-navy">Seller Dashboard</h1>
+              <p class="text-sm text-navy/65">List new or pre-loved books, update inventory, and fulfill orders.</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <!-- Create / Edit Form -->
+            <div class="lg:col-span-5 bg-white rounded-2xl border border-navy/10 p-6 h-fit">
+              <h2 class="font-serif font-bold text-xl text-navy mb-4">${editing ? 'Edit Book Listing' : 'List a Book for Sale'}</h2>
+              <form onsubmit="submitSellerBook(event)" class="space-y-3">
+                <input id="sb-title" required placeholder="Book Title" value="${esc(editing?.title || '')}" class="w-full px-3 py-2 rounded-xl border border-navy/15 text-sm" />
+                <div class="grid grid-cols-2 gap-2.5">
+                  <input id="sb-author" required placeholder="Author" value="${esc(editing?.author || '')}" class="px-3 py-2 rounded-xl border border-navy/15 text-sm" />
+                  <input id="sb-isbn" required placeholder="ISBN (10 or 13 digits)" value="${esc(editing?.isbn || '')}" class="px-3 py-2 rounded-xl border border-navy/15 text-sm" />
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <select id="sb-cat" class="px-3 py-2 rounded-xl border border-navy/15 text-sm">
+                    ${state.categories.map(c => `<option value="${c.id}" ${editing?.category_id === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
+                  </select>
+                  <select id="sb-cond" class="px-3 py-2 rounded-xl border border-navy/15 text-sm">
+                    ${CONDITIONS.map(c => `<option value="${c}" ${editing?.condition === c ? 'selected' : ''}>${c}</option>`).join('')}
+                  </select>
+                </div>
+                <div class="grid grid-cols-3 gap-2.5">
+                  <input id="sb-price" type="number" required min="1" placeholder="Price ₹" value="${esc(editing?.price_inr || '')}" class="px-3 py-2 rounded-xl border border-navy/15 text-sm" />
+                  <input id="sb-mrp" type="number" min="1" placeholder="MRP ₹" value="${esc(editing?.original_mrp_inr || '')}" class="px-3 py-2 rounded-xl border border-navy/15 text-sm" />
+                  <input id="sb-stock" type="number" required min="0" placeholder="Stock" value="${esc(editing?.stock_qty ?? 1)}" class="px-3 py-2 rounded-xl border border-navy/15 text-sm" />
+                </div>
+                <textarea id="sb-desc" rows="3" required placeholder="Describe book condition, edition, highlights, or wear..." class="w-full px-3 py-2 rounded-xl border border-navy/15 text-sm">${esc(editing?.description || '')}</textarea>
+                <div class="flex gap-2">
+                  <button type="submit" class="flex-1 py-2.5 rounded-xl bg-accent text-white font-semibold text-sm hover:bg-accentHover">${editing ? 'Save Changes' : 'Publish Listing'}</button>
+                  ${editing ? `<button type="button" onclick="state.editingBookId = null; render();" class="px-4 py-2.5 rounded-xl border border-navy/20 text-sm font-semibold">Cancel</button>` : ''}
+                </div>
+              </form>
+            </div>
+
+            <!-- Listings & Orders -->
+            <div class="lg:col-span-7 space-y-6">
+              <div class="bg-white rounded-2xl border border-navy/10 p-6">
+                <h2 class="font-serif font-bold text-xl text-navy mb-4">Your Listings (${myBooks.length})</h2>
+                <div class="space-y-3">
+                  ${myBooks.map(b => `
+                    <div class="p-3.5 rounded-xl border border-navy/10 flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <h4 class="font-semibold text-sm text-navy">${esc(b.title)}</h4>
+                        <p class="text-xs text-navy/65">${esc(b.condition)} &middot; ${formatINR(b.price_inr)} &middot; Stock: ${b.stock_qty}</p>
+                      </div>
+                      <div class="flex gap-2">
+                        <button onclick="state.editingBookId = ${b.id}; render();" class="px-3 py-1.5 rounded-lg bg-creamDark text-xs font-semibold hover:bg-navy hover:text-cream">Edit</button>
+                        <button onclick="deleteSellerBook(${b.id})" class="px-3 py-1.5 rounded-lg bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100">Remove</button>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="bg-white rounded-2xl border border-navy/10 p-6">
+                <h2 class="font-serif font-bold text-xl text-navy mb-4">Incoming Orders (${sellerOrders.length})</h2>
+                ${sellerOrders.length === 0 ? `<p class="text-sm text-navy/60">No incoming orders yet.</p>` : `
+                  <div class="space-y-3">
+                    ${sellerOrders.map(so => `
+                      <div class="p-3.5 rounded-xl border border-navy/10 flex flex-wrap items-center justify-between gap-3">
+                        <div class="text-xs">
+                          <strong class="text-sm text-navy block">${esc(so.order_number)} — ${esc(so.title_snapshot)}</strong>
+                          <span class="text-navy/65">Buyer: ${esc(so.buyer_name)} (${esc(so.city)}) &middot; Qty ${so.quantity} &middot; ${formatINR(so.price_inr * so.quantity)}</span>
+                        </div>
+                        <select onchange="updateSellerOrderStatus('${esc(so.order_number)}', ${so.id}, this.value)" class="px-2.5 py-1.5 rounded-lg border border-navy/15 text-xs font-semibold">
+                          ${['placed', 'confirmed', 'packed', 'shipped', 'delivered'].map(st => `<option value="${st}" ${so.item_status === st ? 'selected' : ''}>${st.toUpperCase()}</option>`).join('')}
+                        </select>
+                      </div>
+                    `).join('')}
+                  </div>
+                `}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function submitSellerBook(e) {
+      e.preventDefault();
+      const catId = Number(document.getElementById('sb-cat').value);
+      const cat = state.categories.find(c => c.id === catId) || state.categories[0];
+      const cond = document.getElementById('sb-cond').value;
+      const price = Number(document.getElementById('sb-price').value);
+      const mrp = Number(document.getElementById('sb-mrp').value) || price;
+      const stock = Number(document.getElementById('sb-stock').value);
+      const isbn = document.getElementById('sb-isbn').value.replace(/[^0-9Xx]/g, '');
+
+      if (isbn.length !== 10 && isbn.length !== 13) {
+        showToast('ISBN must be 10 or 13 digits.', 'error');
+        return;
+      }
+
+      if (state.editingBookId) {
+        const b = state.books.find(x => x.id === state.editingBookId);
+        if (b) {
+          b.title = document.getElementById('sb-title').value.trim();
+          b.author = document.getElementById('sb-author').value.trim();
+          b.isbn = isbn;
+          b.category_id = cat.id;
+          b.category_name = cat.name;
+          b.category_slug = cat.slug;
+          b.condition = cond;
+          b.listing_type = cond === 'New' ? 'new' : 'used';
+          b.price_inr = price;
+          b.original_mrp_inr = mrp;
+          b.stock_qty = stock;
+          b.is_available = stock > 0;
+          b.description = document.getElementById('sb-desc').value.trim();
+        }
+        state.editingBookId = null;
+        showToast('Listing updated!');
+      } else {
+        if (state.user.role === 'buyer') state.user.role = 'seller';
+        state.books.unshift({
+          id: Math.max(0, ...state.books.map(x => x.id)) + 1,
+          seller_id: state.user.id,
+          seller_name: state.user.name,
+          seller_city: state.user.city || 'India',
+          seller_state: state.user.state || '',
+          category_id: cat.id,
+          category_name: cat.name,
+          category_slug: cat.slug,
+          title: document.getElementById('sb-title').value.trim(),
+          author: document.getElementById('sb-author').value.trim(),
+          isbn,
+          price_inr: price,
+          original_mrp_inr: mrp,
+          condition: cond,
+          listing_type: cond === 'New' ? 'new' : 'used',
+          description: document.getElementById('sb-desc').value.trim(),
+          stock_qty: stock,
+          is_available: stock > 0,
+          is_featured: false,
+          is_bestseller: false,
+          sales_count: 0,
+          cover_hue: '#1E3A5F',
+        });
+        showToast('Book listed in marketplace!');
+      }
+      saveLocalState();
+      render();
+    }
+
+    function deleteSellerBook(id) {
+      state.books = state.books.filter(b => b.id !== id);
+      saveLocalState();
+      showToast('Listing removed', 'info');
+      render();
+    }
+
+    function updateSellerOrderStatus(orderNum, itemId, newStatus) {
+      const ord = state.orders.find(o => o.order_number === orderNum);
+      if (!ord) return;
+      const it = ord.items.find(i => i.id === itemId);
+      if (it) it.item_status = newStatus;
+      ord.order_status = newStatus;
+      saveLocalState();
+      showToast(`Order ${orderNum} marked ${newStatus}`);
+      render();
+    }
+
+    // =========================================================================
+    // 8. ADMIN DASHBOARD
+    // =========================================================================
+    function renderAdminDashboard() {
+      if (!state.user || state.user.role !== 'admin') {
+        return `<div class="p-12 text-center"><p class="font-serif font-bold text-xl text-navy">Admin access required</p><button onclick="openAuthModal('login')" class="mt-4 px-5 py-2 rounded-xl bg-accent text-white text-sm font-semibold">Sign In as Admin</button></div>`;
+      }
+
+      const totalGmv = state.orders.reduce((s, o) => s + o.total_inr, 0);
+      const tabs = [['reports', 'Reports'], ['users', 'Users'], ['books', 'Books'], ['orders', 'Orders & Payments'], ['categories', 'Categories']];
+
+      return `
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <h1 class="font-serif font-bold text-3xl text-navy mb-2">Admin Control Center</h1>
+          <p class="text-sm text-navy/65 mb-6">Manage users, listings, orders, categories, payments &amp; marketplace reports.</p>
+
+          <div class="flex flex-wrap gap-2 mb-6 border-b border-navy/10 pb-3">
+            ${tabs.map(([id, lbl]) => `
+              <button onclick="state.adminTab = '${id}'; render();" class="px-4 py-2 rounded-xl text-sm font-semibold ${state.adminTab === id ? 'bg-navy text-cream' : 'bg-white border border-navy/10 text-navy'}">${lbl}</button>
+            `).join('')}
+          </div>
+
+          ${state.adminTab === 'reports' ? `
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+              <div class="bg-white p-5 rounded-2xl border border-navy/10"><span class="text-xs text-navy/60">Total GMV</span><p class="text-2xl font-bold text-navy mt-1">${formatINR(totalGmv)}</p></div>
+              <div class="bg-white p-5 rounded-2xl border border-navy/10"><span class="text-xs text-navy/60">Total Orders</span><p class="text-2xl font-bold text-navy mt-1">${state.orders.length}</p></div>
+              <div class="bg-white p-5 rounded-2xl border border-navy/10"><span class="text-xs text-navy/60">Active Listings</span><p class="text-2xl font-bold text-navy mt-1">${state.books.filter(b => b.is_available).length}</p></div>
+              <div class="bg-white p-5 rounded-2xl border border-navy/10"><span class="text-xs text-navy/60">Registered Users</span><p class="text-2xl font-bold text-navy mt-1">${state.users.length}</p></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-navy/10 p-6">
+              <h3 class="font-serif font-bold text-lg mb-4">Units Sold by Category</h3>
+              <div class="space-y-3">
+                ${state.categories.map(c => {
+                  const sold = state.books.filter(b => b.category_id === c.id).reduce((s, b) => s + b.sales_count, 0);
+                  const pct = Math.min(100, Math.round((sold / 350) * 100));
+                  return `
+                    <div>
+                      <div class="flex justify-between text-xs font-semibold mb-1"><span>${esc(c.name)}</span><span>${sold} units</span></div>
+                      <div class="h-2.5 rounded-full bg-creamDark overflow-hidden"><div class="h-full bg-accent rounded-full" style="width:${pct}%"></div></div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : state.adminTab === 'users' ? `
+            <div class="bg-white rounded-2xl border border-navy/10 overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-creamDark text-xs uppercase"><tr><th class="p-3.5">Name</th><th class="p-3.5">Email</th><th class="p-3.5">Role</th><th class="p-3.5">Status</th><th class="p-3.5">Action</th></tr></thead>
+                <tbody class="divide-y divide-navy/10">
+                  ${state.users.map(u => `
+                    <tr>
+                      <td class="p-3.5 font-semibold">${esc(u.name)}</td>
+                      <td class="p-3.5 text-navy/70">${esc(u.email)}</td>
+                      <td class="p-3.5 uppercase text-xs font-bold">${esc(u.role)}</td>
+                      <td class="p-3.5">${u.is_active ? '<span class="text-emerald-700 font-semibold">Active</span>' : '<span class="text-red-600 font-semibold">Suspended</span>'}</td>
+                      <td class="p-3.5"><button onclick="toggleUserActive(${u.id})" class="px-3 py-1 rounded-lg border border-navy/20 text-xs font-semibold">${u.is_active ? 'Suspend' : 'Activate'}</button></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : state.adminTab === 'books' ? `
+            <div class="bg-white rounded-2xl border border-navy/10 overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-creamDark text-xs uppercase"><tr><th class="p-3.5">Title</th><th class="p-3.5">Condition</th><th class="p-3.5">Price</th><th class="p-3.5">Seller</th><th class="p-3.5">Actions</th></tr></thead>
+                <tbody class="divide-y divide-navy/10">
+                  ${state.books.map(b => `
+                    <tr>
+                      <td class="p-3.5 font-semibold">${esc(b.title)}</td>
+                      <td class="p-3.5 text-xs">${esc(b.condition)}</td>
+                      <td class="p-3.5">${formatINR(b.price_inr)}</td>
+                      <td class="p-3.5 text-xs">${esc(b.seller_name)}</td>
+                      <td class="p-3.5 flex gap-2">
+                        <button onclick="toggleFeatured(${b.id})" class="px-2.5 py-1 rounded-lg text-xs font-semibold ${b.is_featured ? 'bg-accent text-white' : 'border border-navy/20'}">${b.is_featured ? 'Featured' : 'Feature'}</button>
+                        <button onclick="deleteSellerBook(${b.id})" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-700 text-xs font-semibold">Delete</button>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : state.adminTab === 'orders' ? `
+            <div class="bg-white rounded-2xl border border-navy/10 overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-creamDark text-xs uppercase"><tr><th class="p-3.5">Order</th><th class="p-3.5">Buyer</th><th class="p-3.5">Total</th><th class="p-3.5">Payment</th><th class="p-3.5">Order Status</th></tr></thead>
+                <tbody class="divide-y divide-navy/10">
+                  ${state.orders.map(o => `
+                    <tr>
+                      <td class="p-3.5 font-semibold">${esc(o.order_number)}</td>
+                      <td class="p-3.5">${esc(o.shipping_name)}</td>
+                      <td class="p-3.5 font-semibold">${formatINR(o.total_inr)}</td>
+                      <td class="p-3.5 text-xs uppercase">${esc(o.payment_method)} (${esc(o.payment_status)})</td>
+                      <td class="p-3.5">
+                        <select onchange="adminUpdateOrder(${o.id}, this.value)" class="px-2 py-1 rounded-lg border border-navy/20 text-xs font-semibold">
+                          ${['placed', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled'].map(st => `<option value="${st}" ${o.order_status === st ? 'selected' : ''}>${st}</option>`).join('')}
+                        </select>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : `
+            <div class="bg-white rounded-2xl border border-navy/10 p-6 space-y-4">
+              <form onsubmit="adminAddCategory(event)" class="flex gap-2 max-w-md">
+                <input id="admin-cat-name" required placeholder="New Category Name" class="flex-1 px-3 py-2 rounded-xl border border-navy/15 text-sm" />
+                <button type="submit" class="px-4 py-2 rounded-xl bg-accent text-white text-sm font-semibold">Add</button>
+              </form>
+              <div class="flex flex-wrap gap-2">
+                ${state.categories.map(c => `<span class="px-3 py-1.5 rounded-full bg-creamDark text-sm font-medium">${esc(c.name)}</span>`).join('')}
+              </div>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function toggleUserActive(uid) {
+      const u = state.users.find(x => x.id === uid);
+      if (u) u.is_active = !u.is_active;
+      saveLocalState();
+      render();
+    }
+
+    function toggleFeatured(bid) {
+      const b = state.books.find(x => x.id === bid);
+      if (b) b.is_featured = !b.is_featured;
+      saveLocalState();
+      render();
+    }
+
+    function adminUpdateOrder(oid, status) {
+      const o = state.orders.find(x => x.id === oid);
+      if (o) o.order_status = status;
+      saveLocalState();
+      showToast('Order status updated');
+      render();
+    }
+
+    function adminAddCategory(e) {
+      e.preventDefault();
+      const name = document.getElementById('admin-cat-name').value.trim();
+      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      if (state.categories.some(c => c.slug === slug)) {
+        showToast('Category already exists', 'error');
+        return;
+      }
+      state.categories.push({ id: state.categories.length + 1, name, slug, description: '', icon: 'book-open' });
+      saveLocalState();
+      showToast(`Added category "${name}"`);
+      render();
+    }
+
+    // =========================================================================
+    // 9. RENDER LOOP & INIT
+    // =========================================================================
+    function render() {
+      const root = document.getElementById('app-root');
+      let html = '';
+      switch (state.route) {
+        case 'catalog': html = renderCatalog(); break;
+        case 'wishlist': html = renderWishlist(); break;
+        case 'cart': html = renderCartAndCheckout(); break;
+        case 'orders': html = renderOrders(); break;
+        case 'profile': html = renderProfile(); break;
+        case 'seller': html = renderSellerDashboard(); break;
+        case 'admin': html = renderAdminDashboard(); break;
+        default: html = renderHome();
+      }
+      root.innerHTML = html;
+      updateHeaderBadges();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    async function boot() {
+      loadLocalState();
+      if (HAS_LOCAL_API) {
+        try {
+          const res = await fetch('/api/health');
+          if (res.ok) {
+            const h = await res.json();
+            document.getElementById('env-banner-text').textContent =
+              `Connected to SQLite Backend · Payment Mode: ${h.payment_mode.toUpperCase()} · COD: ${h.cod_enabled ? 'Enabled' : 'Disabled'}`;
+          }
+        } catch (e) {}
+      }
+      render();
+    }
+
+    window.addEventListener('DOMContentLoaded', boot);
+  </script>
+</body>
+</html>
